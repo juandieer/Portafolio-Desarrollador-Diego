@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from "@google/genai";
 import React, { useState, useRef, useEffect } from 'react';
 
@@ -10,7 +11,6 @@ const QUICK_TOPICS = [
 
 export const AIAdvisor: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  // El mensaje inicial de bienvenida es solo para la UI, no se incluye en el historial enviado a la API
   const [messages, setMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([
     { role: 'ai', text: 'Consultor estratégico de Diego listo. ¿Qué objetivo de negocio buscamos hoy?' }
   ]);
@@ -34,40 +34,48 @@ export const AIAdvisor: React.FC = () => {
     setIsTyping(true);
 
     try {
-      // Importante: La API Key debe estar en Vercel como API_KEY
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      // Validación segura de la API KEY siguiendo las reglas del SDK
+      const apiKey = typeof process !== 'undefined' && process.env ? process.env.API_KEY : null;
       
-      // Filtramos los mensajes para que el historial enviado a Gemini SIEMPRE empiece por un mensaje de 'user'
-      // y mapeamos 'ai' a 'model' que es lo que espera el SDK.
+      if (!apiKey) {
+        console.error("CONFIG ERROR: No se encontró la API_KEY en process.env. Asegúrate de que esté configurada en las Environment Variables de Vercel.");
+        throw new Error("Missing API Key");
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+      
+      // Construcción del historial asegurando que empiece por 'user'
       const history = messages
-        .filter((m, idx) => !(idx === 0 && m.role === 'ai')) // Quitamos el saludo inicial del historial técnico
-        .concat(userMessage)
+        .filter((m, idx) => !(idx === 0 && m.role === 'ai')) // Omitir saludo inicial
         .map(m => ({
           role: m.role === 'user' ? 'user' : 'model',
           parts: [{ text: m.text }]
         }));
 
+      // Añadir el mensaje actual del usuario
+      history.push({
+        role: 'user',
+        parts: [{ text: userMessage.text }]
+      });
+
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: history,
         config: {
-          systemInstruction: `Eres el Consultor Ejecutivo de Diego (JDie). 
-          CONTEXTO: Diego es experto en desarrollo de software a medida, SaaS y marketing digital.
-          REGLAS:
-          1. Sé EXTREMADAMENTE CONCISO (máx 40 palabras).
-          2. Enfoque 100% en ROI y Negocio.
-          3. Habla de Diego en tercera persona como un experto.
-          4. Si el usuario pregunta por precios, dile que Diego hace presupuestos a medida y sugiere contactar por WhatsApp.
-          5. Finaliza invitando a una sesión estratégica por WhatsApp si la respuesta lo amerita.`,
-          temperature: 0.5,
+          systemInstruction: "Eres el Consultor Ejecutivo de Diego (JDie). Diego es experto en desarrollo de software, SaaS y marketing. Tu objetivo es vender sus servicios enfocándote en el ROI. Sé breve (máx 40 palabras). Si preguntan por precios, redirige a WhatsApp.",
+          temperature: 0.7,
         }
       });
 
-      const aiText = response.text || "No he podido procesar la respuesta. Por favor, contacta directamente con Diego.";
+      const aiText = response.text || "Diego puede darte más detalles sobre esto por WhatsApp.";
       setMessages(prev => [...prev, { role: 'ai', text: aiText }]);
-    } catch (error) {
-      console.error("Error en AI Advisor:", error);
-      setMessages(prev => [...prev, { role: 'ai', text: "Lo siento, hay un problema de conexión con el núcleo de IA. ¿Podemos hablar por WhatsApp?" }]);
+    } catch (error: any) {
+      console.error("DETALLE ERROR IA:", error);
+      let errorMsg = "Servicio interrumpido temporalmente.";
+      if (error.message === "Missing API Key") {
+        errorMsg = "Error de configuración (API Key ausente). Por favor, contacta con Diego.";
+      }
+      setMessages(prev => [...prev, { role: 'ai', text: `${errorMsg} Consulta directa disponible en WhatsApp.` }]);
     } finally {
       setIsTyping(false);
     }
@@ -85,14 +93,11 @@ export const AIAdvisor: React.FC = () => {
               <div className="w-2.5 h-2.5 bg-blue-500 rounded-full relative"></div>
             </div>
             <div className="flex flex-col">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] leading-none">Consultor Estratégico</h4>
-              <span className="text-[8px] text-zinc-500 font-bold uppercase tracking-widest mt-1">Powered by JDie Engine</span>
+              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] leading-none">Asesor Estratégico</h4>
+              <span className="text-[8px] text-zinc-500 font-bold uppercase tracking-widest mt-1">JDie Engine Active</span>
             </div>
           </div>
-          <button 
-            onClick={() => setIsOpen(false)} 
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 transition-colors"
-          >
+          <button onClick={() => setIsOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 transition-colors">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -100,10 +105,7 @@ export const AIAdvisor: React.FC = () => {
         {/* Chat Feed */}
         <div className="flex-grow overflow-y-auto p-6 space-y-4 bg-zinc-50/50">
           {messages.map((m, i) => (
-            <div 
-              key={i} 
-              className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
+            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div ref={i === messages.length - 1 ? scrollAnchorRef : null} className="absolute -mt-24" />
               <div className={`max-w-[85%] p-4 rounded-2xl text-[13px] leading-relaxed ${m.role === 'user' ? 'bg-[#0038FF] text-white shadow-lg shadow-blue-600/20' : 'bg-white text-zinc-800 border border-zinc-100 shadow-sm font-medium'}`}>
                 {m.text}
@@ -121,7 +123,7 @@ export const AIAdvisor: React.FC = () => {
           )}
         </div>
 
-        {/* Quick Topics & Input */}
+        {/* Footer con Input */}
         <div className="bg-white p-5 border-t border-zinc-100">
           {messages.length < 3 && !isTyping && (
             <div className="flex flex-wrap gap-2 mb-4">
@@ -129,7 +131,7 @@ export const AIAdvisor: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => handleSend(topic.query)}
-                  className="text-[9px] font-black uppercase tracking-widest px-4 py-2 bg-white border border-zinc-200 rounded-full text-zinc-600 hover:border-blue-600 hover:text-blue-600 transition-all active:scale-95"
+                  className="text-[9px] font-black uppercase tracking-widest px-4 py-2 bg-white border border-zinc-200 rounded-full text-zinc-600 hover:border-blue-600 hover:text-blue-600 transition-all"
                 >
                   {topic.label}
                 </button>
@@ -143,13 +145,13 @@ export const AIAdvisor: React.FC = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Pregunta sobre tu negocio..."
+              placeholder="Consulta estratégica..."
               className="flex-grow bg-zinc-100 rounded-2xl px-5 py-3.5 text-xs outline-none focus:ring-2 focus:ring-blue-600/20 transition-all font-medium"
             />
             <button 
               onClick={() => handleSend()}
               disabled={!input.trim() || isTyping}
-              className="w-12 h-12 rounded-2xl bg-zinc-950 text-white flex items-center justify-center transition-all active:scale-90 disabled:opacity-20 hover:bg-blue-600 shadow-lg"
+              className="w-12 h-12 rounded-2xl bg-zinc-950 text-white flex items-center justify-center hover:bg-blue-600 transition-all disabled:opacity-20"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
             </button>
@@ -157,18 +159,15 @@ export const AIAdvisor: React.FC = () => {
         </div>
       </div>
 
-      {/* FAB Button */}
+      {/* FAB */}
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-16 h-16 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 hover:scale-110 active:scale-90 ${isOpen ? 'bg-zinc-950 text-white' : 'bg-[#0038FF] text-white'}`}
+        className={`w-16 h-16 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 hover:scale-110 ${isOpen ? 'bg-zinc-950 text-white' : 'bg-[#0038FF] text-white'}`}
       >
         {isOpen ? (
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
         ) : (
-          <div className="relative">
-            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-            <div className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75" />
-          </div>
+          <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
         )}
       </button>
     </div>
