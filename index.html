@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Diego | Desarrollador de Software Experto & Especialista en Desarrollo Web Profesional</title>
+    <meta name="description" content="Diego, desarrollador de software y estratega digital. Soluciones de desarrollo web profesional, aplicaciones móviles a medida y plataformas SaaS escalables para empresas.">
+    <meta name="keywords" content="desarrollador de software, desarrollo web profesional, SaaS, aplicaciones móviles, marketing digital, Diego programador, soluciones digitales para empresas">
+    <link rel="canonical" href="https://diego-portfolio.vercel.app/">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://diego-portfolio.vercel.app/">
+    <meta property="og:title" content="Diego | Desarrollador de Software Experto">
+    <meta property="og:description" content="Construyo activos digitales rentables. Desarrollo web profesional, SaaS y automatización.">
+    <meta property="og:image" content="https://i.ibb.co/nsH9dp6H/Dise-o-sin-t-tulo-2-artguru.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://diego-portfolio.vercel.app/">
+    <meta property="twitter:title" content="Diego | Desarrollador de Software Experto">
+    <meta property="twitter:description" content="Construyo activos digitales rentables. Desarrollo web profesional, SaaS y automatización.">
+    <meta property="twitter:image" content="https://i.ibb.co/nsH9dp6H/Dise-o-sin-t-tulo-2-artguru.png">
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="https://i.ibb.co/nsH9dp6H/Dise-o-sin-t-tulo-2-artguru.png">
+    <link rel="apple-touch-icon" href="https://i.ibb.co/nsH9dp6H/Dise-o-sin-t-tulo-2-artguru.png">
+
+    <!-- JSON-LD Structured Data for SEO -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfessionalService",
+      "name": "Diego - Software & Strategy",
+      "image": "https://i.ibb.co/nsH9dp6H/Dise-o-sin-t-tulo-2-artguru.png",
+      "description": "Desarrollador de software experto en SaaS y automatización de procesos.",
+      "url": "https://diego-portfolio.vercel.app/",
+      "telephone": "+000000000",
+      "priceRange": "$$",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Digital Nomad",
+        "addressCountry": "Global"
+      },
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Servicios de Desarrollo",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Desarrollo de Software a Medida"
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Consultoría Estratégica Digital"
+            }
+          }
+        ]
+      }
+    }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800;900&family=Playfair+Display:ital,wght@1,400;1,700;1,900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+    <style>
+        @media (hover: hover) and (pointer: fine) {
+            * { cursor: none !important; }
+        }
+        
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #111827;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-mono-logo { font-family: 'JetBrains Mono', monospace; }
+        
+        ::selection {
+            background-color: #0038FF;
+            color: white;
+        }
+
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+        
+        * {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .animate-marquee {
+            display: flex;
+            width: max-content;
+            animation: marquee 40s linear infinite;
+            will-change: transform;
+        }
+
+        .reveal-hidden {
+            opacity: 0;
+            transform: translate3d(0, 30px, 0) scale(0.98);
+            transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), 
+                        transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+        
+        .reveal-visible {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .reveal-slide-left { transform: translate3d(-40px, 0, 0); }
+        .reveal-slide-right { transform: translate3d(40px, 0, 0); }
+        .reveal-zoom { transform: scale(0.92) translate3d(0, 20px, 0); }
+
+        .reveal-visible.reveal-slide-left,
+        .reveal-visible.reveal-slide-right,
+        .reveal-visible.reveal-zoom {
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .reveal-delay-1 { transition-delay: 0.1s; }
+        .reveal-delay-2 { transition-delay: 0.2s; }
+        .reveal-delay-3 { transition-delay: 0.3s; }
+        .reveal-delay-4 { transition-delay: 0.4s; }
+
+        @keyframes shimmer {
+          0% { transform: translate3d(-150%, 0, 0) skewX(-25deg); }
+          100% { transform: translate3d(150%, 0, 0) skewX(-25deg); }
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.40.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
