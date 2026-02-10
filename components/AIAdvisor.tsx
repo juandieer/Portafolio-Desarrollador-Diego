@@ -1,6 +1,5 @@
-
-import React, { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI } from "@google/genai";
+import React, { useState, useRef, useEffect } from 'react';
 
 const QUICK_TOPICS = [
   { label: "ROI de Software", query: "¿Cómo calculas el ROI de tus desarrollos?" },
@@ -11,14 +10,14 @@ const QUICK_TOPICS = [
 
 export const AIAdvisor: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  // El mensaje inicial de bienvenida es solo para la UI, no se incluye en el historial enviado a la API
   const [messages, setMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([
-    { role: 'ai', text: 'Consultor estratégico listo. ¿Qué objetivo de negocio buscamos hoy?' }
+    { role: 'ai', text: 'Consultor estratégico de Diego listo. ¿Qué objetivo de negocio buscamos hoy?' }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const scrollAnchorRef = useRef<HTMLDivElement>(null);
 
-  // Efecto para scroll al inicio del último mensaje
   useEffect(() => {
     if (scrollAnchorRef.current && isOpen) {
       scrollAnchorRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -29,34 +28,46 @@ export const AIAdvisor: React.FC = () => {
     const messageToSend = forcedQuery || input.trim();
     if (!messageToSend || isTyping) return;
 
+    const userMessage = { role: 'user' as const, text: messageToSend };
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: messageToSend }]);
+    setMessages(prev => [...prev, userMessage]);
     setIsTyping(true);
 
     try {
+      // Importante: La API Key debe estar en Vercel como API_KEY
       const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: [...messages, { role: 'user', text: messageToSend }].map(m => ({
+      
+      // Filtramos los mensajes para que el historial enviado a Gemini SIEMPRE empiece por un mensaje de 'user'
+      // y mapeamos 'ai' a 'model' que es lo que espera el SDK.
+      const history = messages
+        .filter((m, idx) => !(idx === 0 && m.role === 'ai')) // Quitamos el saludo inicial del historial técnico
+        .concat(userMessage)
+        .map(m => ({
           role: m.role === 'user' ? 'user' : 'model',
           parts: [{ text: m.text }]
-        })),
+        }));
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-flash-preview',
+        contents: history,
         config: {
-          systemInstruction: `Eres el Consultor Ejecutivo de Diego. 
-          REGLAS DE ORO:
-          1. Sé EXTREMADAMENTE CONCISO. Máximo 35 palabras.
-          2. Ve directo al valor de negocio (ROI, tiempos, escala).
-          3. Si preguntan por costos, menciona que son soluciones a medida y sugiere WhatsApp.
-          4. Al final de cada respuesta relevante, invita sutilmente a agendar vía WhatsApp.
-          5. Tono: Ejecutivo, experto, cortante pero educado.`,
-          temperature: 0.4,
+          systemInstruction: `Eres el Consultor Ejecutivo de Diego (JDie). 
+          CONTEXTO: Diego es experto en desarrollo de software a medida, SaaS y marketing digital.
+          REGLAS:
+          1. Sé EXTREMADAMENTE CONCISO (máx 40 palabras).
+          2. Enfoque 100% en ROI y Negocio.
+          3. Habla de Diego en tercera persona como un experto.
+          4. Si el usuario pregunta por precios, dile que Diego hace presupuestos a medida y sugiere contactar por WhatsApp.
+          5. Finaliza invitando a una sesión estratégica por WhatsApp si la respuesta lo amerita.`,
+          temperature: 0.5,
         }
       });
 
-      const aiText = response.text || "Error de red. Contacta a Diego vía WhatsApp.";
+      const aiText = response.text || "No he podido procesar la respuesta. Por favor, contacta directamente con Diego.";
       setMessages(prev => [...prev, { role: 'ai', text: aiText }]);
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'ai', text: "Servicio interrumpido. Consulta directa disponible en WhatsApp." }]);
+      console.error("Error en AI Advisor:", error);
+      setMessages(prev => [...prev, { role: 'ai', text: "Lo siento, hay un problema de conexión con el núcleo de IA. ¿Podemos hablar por WhatsApp?" }]);
     } finally {
       setIsTyping(false);
     }
@@ -64,59 +75,61 @@ export const AIAdvisor: React.FC = () => {
 
   return (
     <div className="fixed bottom-6 right-6 z-[1000] flex flex-col items-end">
-      <div className={`mb-4 w-[320px] md:w-[380px] h-[500px] bg-white rounded-[2rem] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.2)] border border-zinc-100 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] ${isOpen ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8 pointer-events-none'}`}>
+      <div className={`mb-4 w-[320px] md:w-[380px] h-[520px] bg-white rounded-[2.5rem] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.25)] border border-zinc-100 flex flex-col overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] ${isOpen ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-8 pointer-events-none'}`}>
         
         {/* Header */}
-        <div className="p-5 bg-zinc-950 text-white flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em]">Asesor IA</h4>
+        <div className="p-6 bg-zinc-950 text-white flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="w-2.5 h-2.5 bg-blue-500 rounded-full animate-ping absolute inset-0"></div>
+              <div className="w-2.5 h-2.5 bg-blue-500 rounded-full relative"></div>
+            </div>
+            <div className="flex flex-col">
+              <h4 className="text-[10px] font-black uppercase tracking-[0.2em] leading-none">Consultor Estratégico</h4>
+              <span className="text-[8px] text-zinc-500 font-bold uppercase tracking-widest mt-1">Powered by JDie Engine</span>
+            </div>
           </div>
           <button 
             onClick={() => setIsOpen(false)} 
-            aria-label="Cerrar asesor de IA"
-            className="opacity-50 hover:opacity-100 transition-opacity"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
         {/* Chat Feed */}
-        <div className="flex-grow overflow-y-auto p-5 space-y-4 bg-zinc-50/30">
+        <div className="flex-grow overflow-y-auto p-6 space-y-4 bg-zinc-50/50">
           {messages.map((m, i) => (
             <div 
               key={i} 
               className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              {/* Anchor para el scroll al inicio del mensaje */}
-              <div ref={i === messages.length - 1 ? scrollAnchorRef : null} className="absolute -mt-20" />
-              
-              <div className={`max-w-[90%] p-3.5 rounded-2xl text-[13px] leading-tight ${m.role === 'user' ? 'bg-blue-600 text-white' : 'bg-white text-zinc-800 border border-zinc-100 shadow-sm'}`}>
+              <div ref={i === messages.length - 1 ? scrollAnchorRef : null} className="absolute -mt-24" />
+              <div className={`max-w-[85%] p-4 rounded-2xl text-[13px] leading-relaxed ${m.role === 'user' ? 'bg-[#0038FF] text-white shadow-lg shadow-blue-600/20' : 'bg-white text-zinc-800 border border-zinc-100 shadow-sm font-medium'}`}>
                 {m.text}
               </div>
             </div>
           ))}
           {isTyping && (
             <div className="flex justify-start">
-              <div className="bg-white border border-zinc-100 p-3 rounded-2xl flex gap-1">
-                <div className="w-1 h-1 bg-zinc-300 rounded-full animate-bounce" />
-                <div className="w-1 h-1 bg-zinc-300 rounded-full animate-bounce [animation-delay:0.2s]" />
-                <div className="w-1 h-1 bg-zinc-300 rounded-full animate-bounce [animation-delay:0.4s]" />
+              <div className="bg-white border border-zinc-100 px-4 py-3 rounded-2xl flex gap-1.5 items-center">
+                <div className="w-1 h-1 bg-blue-600 rounded-full animate-bounce" />
+                <div className="w-1 h-1 bg-blue-600 rounded-full animate-bounce [animation-delay:0.2s]" />
+                <div className="w-1 h-1 bg-blue-600 rounded-full animate-bounce [animation-delay:0.4s]" />
               </div>
             </div>
           )}
         </div>
 
         {/* Quick Topics & Input */}
-        <div className="bg-white border-t border-zinc-50 p-4">
-          {!isTyping && messages.length < 5 && (
+        <div className="bg-white p-5 border-t border-zinc-100">
+          {messages.length < 3 && !isTyping && (
             <div className="flex flex-wrap gap-2 mb-4">
               {QUICK_TOPICS.map((topic, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSend(topic.query)}
-                  aria-label={`Preguntar sobre ${topic.label}`}
-                  className="text-[9px] font-black uppercase tracking-widest px-3 py-2 bg-zinc-50 border border-zinc-100 rounded-full text-zinc-500 hover:border-blue-500 hover:text-blue-600 transition-all active:scale-95"
+                  className="text-[9px] font-black uppercase tracking-widest px-4 py-2 bg-white border border-zinc-200 rounded-full text-zinc-600 hover:border-blue-600 hover:text-blue-600 transition-all active:scale-95"
                 >
                   {topic.label}
                 </button>
@@ -124,23 +137,21 @@ export const AIAdvisor: React.FC = () => {
             </div>
           )}
           
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <input 
               type="text" 
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Consulta estratégica..."
-              aria-label="Escribe tu consulta"
-              className="flex-grow bg-zinc-100 rounded-xl px-4 py-2.5 text-xs outline-none focus:ring-1 focus:ring-zinc-200 transition-all"
+              placeholder="Pregunta sobre tu negocio..."
+              className="flex-grow bg-zinc-100 rounded-2xl px-5 py-3.5 text-xs outline-none focus:ring-2 focus:ring-blue-600/20 transition-all font-medium"
             />
             <button 
               onClick={() => handleSend()}
               disabled={!input.trim() || isTyping}
-              aria-label="Enviar mensaje"
-              className="w-9 h-9 rounded-xl bg-zinc-950 text-white flex items-center justify-center transition-transform active:scale-90 disabled:opacity-20"
+              className="w-12 h-12 rounded-2xl bg-zinc-950 text-white flex items-center justify-center transition-all active:scale-90 disabled:opacity-20 hover:bg-blue-600 shadow-lg"
             >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" /></svg>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
             </button>
           </div>
         </div>
@@ -149,15 +160,14 @@ export const AIAdvisor: React.FC = () => {
       {/* FAB Button */}
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? "Cerrar chat de IA" : "Abrir asesor de IA estratégico"}
-        className="w-14 h-14 rounded-full bg-zinc-950 text-white flex items-center justify-center shadow-2xl transition-all duration-500 hover:scale-110 active:scale-90"
+        className={`w-16 h-16 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 hover:scale-110 active:scale-90 ${isOpen ? 'bg-zinc-950 text-white' : 'bg-[#0038FF] text-white'}`}
       >
         {isOpen ? (
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
         ) : (
           <div className="relative">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-            <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-ping" />
+            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+            <div className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full animate-ping opacity-75" />
           </div>
         )}
       </button>
